@@ -12,6 +12,7 @@ import 'package:flutter_hbb/common/formatter/id_formatter.dart';
 import 'package:flutter_hbb/models/platform_model.dart';
 
 const String _kCatalogKey = 'ceisc-catalog';
+const String _kDisplayNameKey = 'ceisc-display-name';
 const List<String> kCeiscCategories = ['SCS', 'SP', 'BRA', 'REC'];
 const String _kNoCategory = 'Sem categoria';
 const String _kAll = 'Todos';
@@ -66,6 +67,7 @@ class _CeiscCatalogPageState extends State<CeiscCatalogPage> {
   List<_Machine> _items = [];
   String _filter = _kAll;
   String _query = '';
+  String _myName = '';
   final Set<String> _collapsed = {};
   final TextEditingController _searchCtrl = TextEditingController();
 
@@ -87,6 +89,11 @@ class _CeiscCatalogPageState extends State<CeiscCatalogPage> {
   // ---------- armazenamento ----------
 
   void _load() {
+    try {
+      _myName = bind.mainGetLocalOption(key: _kDisplayNameKey).trim();
+    } catch (_) {
+      _myName = '';
+    }
     try {
       final raw = bind.mainGetLocalOption(key: _kCatalogKey);
       if (raw.isEmpty) {
@@ -276,6 +283,54 @@ class _CeiscCatalogPageState extends State<CeiscCatalogPage> {
       setState(() => _items.remove(m));
       await _save();
     }
+  }
+
+  // ---------- nome do tecnico ----------
+
+  Future<void> _editMyName() async {
+    final ctrl = TextEditingController(text: _myName);
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Seu nome'),
+        content: SizedBox(
+          width: 380,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              const Text(
+                  'É o nome que o cliente vê na tela enquanto você está conectado. '
+                  'Se ficar em branco, aparece o seu usuário do Windows.'),
+              const SizedBox(height: 12),
+              TextField(
+                controller: ctrl,
+                autofocus: true,
+                maxLength: 40,
+                decoration: const InputDecoration(
+                    labelText: 'Nome (ex.: Fulano - Suporte CEISC)'),
+              ),
+            ],
+          ),
+        ),
+        actions: [
+          TextButton(
+              onPressed: () => Navigator.of(ctx).pop(false),
+              child: const Text('Cancelar')),
+          ElevatedButton(
+              style: ElevatedButton.styleFrom(
+                  backgroundColor: _blue, foregroundColor: Colors.white),
+              onPressed: () => Navigator.of(ctx).pop(true),
+              child: const Text('Salvar')),
+        ],
+      ),
+    );
+    if (ok == true) {
+      final v = ctrl.text.trim();
+      await bind.mainSetLocalOption(key: _kDisplayNameKey, value: v);
+      setState(() => _myName = v);
+    }
+    ctrl.dispose();
   }
 
   // ---------- importar / exportar ----------
@@ -675,6 +730,8 @@ class _CeiscCatalogPageState extends State<CeiscCatalogPage> {
                   style: const TextStyle(
                       fontSize: 17, fontWeight: FontWeight.w600)),
               Wrap(spacing: 8, runSpacing: 8, children: [
+                _toolbarButton(_myName.isEmpty ? 'Seu nome' : _myName,
+                    Icons.badge_outlined, _editMyName),
                 _toolbarButton('Adicionar', Icons.add, () => _addOrEdit(),
                     primary: true),
                 _toolbarButton('Importar', Icons.file_download_outlined, _import),
