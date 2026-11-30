@@ -145,7 +145,14 @@ class _CeiscCatalogPageState extends State<CeiscCatalogPage> {
 
   // ---------- acoes ----------
 
-  void _connect(_Machine m) {
+  Future<void> _connect(_Machine m) async {
+    // Usa o nome do catalogo como apelido, para a aba da sessao mostrar o nome.
+    if (m.name.isNotEmpty) {
+      try {
+        await bind.mainSetPeerAlias(id: m.id, alias: m.name);
+      } catch (_) {}
+    }
+    if (!mounted) return;
     connect(context, m.id, password: m.pwd.isEmpty ? null : m.pwd);
   }
 
